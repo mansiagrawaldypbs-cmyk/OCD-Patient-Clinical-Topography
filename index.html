@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OCD Patient Clinical Analytics Portfolio | MySQL & Healthcare Analytics</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              900: '#0c4a6e',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom Scrollbar for SQL Code Blocks */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 6px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 6px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    
+    .sql-keyword { color: #38bdf8; font-weight: 600; }
+    .sql-func { color: #f472b6; font-weight: 500; }
+    .sql-string { color: #a3e635; }
+    .sql-number { color: #fbbf24; }
+    .sql-comment { color: #94a3b8; font-style: italic; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-brand-600 selection:text-white">
+
+  <!-- Toast Notification (Replaces alert()) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-3 text-sm font-medium">
+      <svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+      </svg>
+      <span id="toast-message">Copied to clipboard!</span>
+    </div>
+  </div>
+
+  <!-- README Modal -->
+  <div id="readme-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-3xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2">
+          <svg class="w-5 h-5 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+          </svg>
+          <h3 class="font-bold text-slate-900 text-lg">GitHub Repository README.md Summary</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="copyReadme()" class="px-3 py-1.5 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold rounded-lg transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+            Copy Markdown
+          </button>
+          <button onclick="toggleReadmeModal()" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-200/70 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+          </button>
+        </div>
+      </div>
+      <div class="p-6 overflow-y-auto font-mono text-xs text-slate-700 bg-slate-50/50 leading-relaxed whitespace-pre-wrap" id="readme-content"># OCD Patient Clinical Analytics Portfolio Project
+
+## Executive Summary
+End-to-end MySQL healthcare analytics project evaluating 1,500 clinical patient records diagnosed with Obsessive-Compulsive Disorder (OCD). Covers relational schema design (DDL), NULL hygiene auditing, demographic & clinical profiling, Y-BOCS severity stratification, comorbidity tracking, and cumulative diagnosis pacing.
+
+## Key Verified Findings
+- **Cohort Size & Demographics:** 1,500 patients (753 Male [avg age 46.63], 747 Female [avg age 46.93]).
+- **Y-BOCS Symptom Severity:** Mean Total Y-BOCS score of 39.68 / 80 (Obsessions: 20.05, Compulsions: 19.63).
+- **Clinical Severity Tiers:** 1,044 Severe (>30), 264 Moderate (20–30), and 192 Mild (<20).
+- **Top Obsessions & Compulsions:** Harm-related obsessions (333 cases) and Washing compulsions (321 cases) are most prevalent.
+- **Dual Comorbidity:** 372 patients (24.8%) present with concurrent Depression and Anxiety diagnoses.
+- **Treatment & Data Hygiene:** Among 1,114 medicated patients, Benzodiazepines (386), SNRIs (376), and SSRIs (352) lead prescriptions; 386 records have NULL medications and 248 have NULL previous diagnoses.</div>
+    </div>
+  </div>
+
+  <!-- Sticky Top Navigation Bar -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <!-- Brand / Logo -->
+        <a href="#overview" class="flex items-center gap-2.5 group">
+          <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm group-hover:bg-brand-700 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+            </svg>
+          </div>
+          <div>
+            <span class="font-extrabold text-slate-900 tracking-tight text-sm sm:text-base block leading-none">OCD Clinical SQL</span>
+            <span class="text-[11px] font-medium text-brand-600 tracking-wide uppercase">Portfolio Analytics</span>
+          </div>
+        </a>
+
+        <!-- Desktop Navigation Links -->
+        <nav class="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-600">
+          <a href="#overview" class="hover:text-brand-600 transition">Overview</a>
+          <a href="#kpis-charts" class="hover:text-brand-600 transition">Clinical KPIs & Charts</a>
+          <a href="#sql-explorer" class="hover:text-brand-600 transition">15 SQL Queries Explorer</a>
+          <a href="#schema-audit" class="hover:text-brand-600 transition">Dataset Schema</a>
+          <a href="#conclusion" class="hover:text-brand-600 transition">Conclusion</a>
+        </nav>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center gap-2">
+          <button onclick="toggleReadmeModal()" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition">
+            <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+            README Summary
+          </button>
+          <button onclick="copyFullSqlScript()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-sm transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+            Copy Full SQL
+          </button>
+          <!-- Mobile Menu Button -->
+          <button id="mobile-menu-btn" onclick="toggleMobileMenu()" class="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Dropdown Menu -->
+      <div id="mobile-menu" class="hidden lg:hidden pb-4 pt-2 border-t border-slate-100 flex flex-col gap-2 text-sm font-medium text-slate-600">
+        <a href="#overview" onclick="toggleMobileMenu()" class="px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-brand-600">Overview</a>
+        <a href="#kpis-charts" onclick="toggleMobileMenu()" class="px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-brand-600">Clinical KPIs & Charts</a>
+        <a href="#sql-explorer" onclick="toggleMobileMenu()" class="px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-brand-600">15 SQL Queries Explorer</a>
+        <a href="#schema-audit" onclick="toggleMobileMenu()" class="px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-brand-600">Dataset Schema</a>
+        <a href="#conclusion" onclick="toggleMobileMenu()" class="px-3 py-2 rounded-lg hover:bg-slate-50 hover:text-brand-600">Conclusion</a>
+        <button onclick="toggleMobileMenu(); toggleReadmeModal();" class="text-left px-3 py-2 rounded-lg text-brand-600 font-semibold hover:bg-brand-50">View GitHub README Summary</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-14">
+
+    <!-- 1. Hero / Executive Summary Banner -->
+    <section id="overview" class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-brand-900 px-6 py-10 sm:px-10 sm:py-12 text-white relative overflow-hidden">
+        <!-- Subtle Decorative Grid Pattern -->
+        <div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(#38bdf8 1px, transparent 1px); background-size: 24px 24px;"></div>
+        <div class="relative z-10 max-w-4xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-500/20 border border-brand-400/30 text-brand-200 text-xs font-semibold tracking-wide uppercase mb-4">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Healthcare Data Analytics Capstone
+          </div>
+          <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight mb-4">
+            OCD Patient Clinical Analytics Portfolio Project
+          </h1>
+          <p class="text-slate-300 text-base sm:text-lg leading-relaxed mb-6">
+            End-to-End MySQL Healthcare Analytics on Patient Demographics, Y-BOCS Symptom Severity, Comorbidities &amp; Treatment Patterns (<strong class="text-white font-semibold">1,500 Patient Records</strong>).
+          </p>
+          <!-- Tech Stack Badges -->
+          <div class="flex flex-wrap gap-2">
+            <span class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs font-medium text-sky-200">MySQL 8.0</span>
+            <span class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs font-medium text-sky-200">Window Functions (DENSE_RANK, Running Totals)</span>
+            <span class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs font-medium text-sky-200">CTEs</span>
+            <span class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs font-medium text-sky-200">Scalar Subqueries</span>
+            <span class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs font-medium text-sky-200">Clinical Data Hygiene</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Executive Summary & 4 Top-Level KPI Cards -->
+      <div class="p-6 sm:p-8 bg-white">
+        <div class="mb-6 pb-6 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="max-w-3xl">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-brand-600 mb-1">Executive Summary</h2>
+            <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+              This portfolio project ingests 1,500 clinical patient records into MySQL (<code class="text-xs font-mono bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">ocd_db.ocd_patients</code>), audits missing clinical notes, and executes 15 structured SQL queries to evaluate obsessive-compulsive symptom distributions, Yale-Brown Obsessive Compulsive Scale (Y-BOCS) severity tiers, psychiatric comorbidities, and longitudinal diagnosis growth (2013–2022).
+            </p>
+          </div>
+          <div class="shrink-0">
+            <a href="#sql-explorer" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition shadow-sm">
+              Explore 15 SQL Queries
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </a>
+          </div>
+        </div>
+
+        <!-- 4 KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- KPI 1 -->
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-brand-300 transition">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Clinical Cohort</span>
+              <span class="p-2 rounded-xl bg-brand-100 text-brand-600">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+              </span>
+            </div>
+            <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-1">1,500 <span class="text-sm font-semibold text-slate-500">Patients</span></div>
+            <p class="text-xs font-medium text-slate-600">753 Male (50.2%) &bull; 747 Female (49.8%)</p>
+          </div>
+
+          <!-- KPI 2 -->
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-brand-300 transition">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Mean Total Y-BOCS Score</span>
+              <span class="p-2 rounded-xl bg-sky-100 text-sky-600">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+              </span>
+            </div>
+            <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-1">39.68 <span class="text-sm font-semibold text-slate-500">/ 80</span></div>
+            <p class="text-xs font-medium text-slate-600">Obsessions: 20.05 &bull; Compulsions: 19.63</p>
+          </div>
+
+          <!-- KPI 3 -->
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-brand-300 transition">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Severe Tier (&gt;30 Y-BOCS)</span>
+              <span class="p-2 rounded-xl bg-rose-100 text-rose-600">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+              </span>
+            </div>
+            <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-1">1,044 <span class="text-sm font-semibold text-slate-500">Patients</span></div>
+            <p class="text-xs font-medium text-rose-600">69.6% of cohort requires intensive care</p>
+          </div>
+
+          <!-- KPI 4 -->
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-brand-300 transition">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Dual Comorbidity</span>
+              <span class="p-2 rounded-xl bg-amber-100 text-amber-600">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
+              </span>
+            </div>
+            <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-1">372 <span class="text-sm font-semibold text-slate-500">Patients</span></div>
+            <p class="text-xs font-medium text-slate-600">24.8% with Depression + Anxiety</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Interactive Data Visualizations -->
+    <section id="kpis-charts" class="space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-brand-600">Clinical Distributions &amp; Trends</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Interactive Clinical Analytics</h2>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-500">All charts rendered directly from verified MySQL query outputs (n = 1,500)</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Chart 1: Obsession & Compulsion Types Breakdown (7 cols) -->
+        <div class="lg:col-span-7 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h3 class="font-bold text-slate-900 text-base sm:text-lg" id="chart1-title">Primary Obsession Types Breakdown</h3>
+              <p class="text-xs text-slate-500" id="chart1-subtitle">Query 4: Case counts across 5 clinical obsession categories</p>
+            </div>
+            <!-- Toggle Pill -->
+            <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 self-start">
+              <button id="btn-obsessions" onclick="switchSymptomChart('obsessions')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-brand-600 shadow-sm transition">
+                Obsessions (Q4)
+              </button>
+              <button id="btn-compulsions" onclick="switchSymptomChart('compulsions')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+                Compulsions (Q5)
+              </button>
+            </div>
+          </div>
+          <div class="relative h-64 sm:h-72 w-full">
+            <canvas id="symptomChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 2: Clinical Severity Tiers Doughnut Chart (5 cols) -->
+        <div class="lg:col-span-5 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div class="mb-4">
+            <h3 class="font-bold text-slate-900 text-base sm:text-lg">Clinical Severity Tiers (Y-BOCS)</h3>
+            <p class="text-xs text-slate-500">Query 15: Stratification via SQL <code class="font-mono text-slate-700">CASE WHEN</code> logic</p>
+          </div>
+          <div class="relative h-56 sm:h-60 w-full flex items-center justify-center">
+            <canvas id="severityChart"></canvas>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-100 grid grid-cols-3 gap-2 text-center text-xs">
+            <div class="p-2 rounded-xl bg-rose-50 text-rose-800">
+              <span class="block font-extrabold text-sm">1,044</span>
+              <span class="text-[11px]">Severe (&gt;30)</span>
+            </div>
+            <div class="p-2 rounded-xl bg-amber-50 text-amber-800">
+              <span class="block font-extrabold text-sm">264</span>
+              <span class="text-[11px]">Moderate (20–30)</span>
+            </div>
+            <div class="p-2 rounded-xl bg-emerald-50 text-emerald-800">
+              <span class="block font-extrabold text-sm">192</span>
+              <span class="text-[11px]">Mild (&lt;20)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chart 3: Cumulative Patient Diagnosis Growth (7 cols) -->
+        <div class="lg:col-span-7 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div class="mb-4">
+            <h3 class="font-bold text-slate-900 text-base sm:text-lg">Cumulative Patient Diagnosis Growth (2013–2022)</h3>
+            <p class="text-xs text-slate-500">Query 14: Annual new diagnoses (bars) vs. CTE window running total (line)</p>
+          </div>
+          <div class="relative h-64 sm:h-72 w-full">
+            <canvas id="growthChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 4: Prescribed Medications Horizontal Bar Chart (5 cols) -->
+        <div class="lg:col-span-5 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div class="mb-4">
+            <h3 class="font-bold text-slate-900 text-base sm:text-lg">Prescribed Medications (n = 1,114)</h3>
+            <p class="text-xs text-slate-500">Query 10: Active pharmacotherapy distribution (<code class="font-mono text-slate-700">IS NOT NULL</code>)</p>
+          </div>
+          <div class="relative h-56 sm:h-60 w-full">
+            <canvas id="medicationChart"></canvas>
+          </div>
+          <div class="mt-4 p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-start gap-2.5 text-xs text-slate-600">
+            <svg class="w-4 h-4 text-brand-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            <span><strong>Data Hygiene Note:</strong> Exactly <strong>386 records (25.7%)</strong> contain <code class="font-mono text-slate-800">NULL</code> in <code class="font-mono text-slate-800">medications</code>, representing unmedicated or observational baseline patients.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Interactive 15 SQL Queries & Results Explorer -->
+    <section id="sql-explorer" class="space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-brand-600">Production MySQL Solutions</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">15 SQL Queries &amp; Results Explorer</h2>
+          <p class="text-sm text-slate-600 mt-1">Filter by analytical domain, inspect syntax-highlighted queries, copy SQL snippets, and view verified cohort outputs.</p>
+        </div>
+
+        <!-- Category Filter Tabs -->
+        <div class="flex flex-wrap gap-2" id="query-filters">
+          <button onclick="filterQueries('all')" data-filter="all" class="filter-btn active px-3.5 py-2 rounded-xl text-xs font-semibold bg-brand-600 text-white shadow-sm transition">
+            All Queries (16)
+          </button>
+          <button onclick="filterQueries('hygiene-demo')" data-filter="hygiene-demo" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 transition">
+            Data Hygiene &amp; Demographics
+          </button>
+          <button onclick="filterQueries('symptom-comorb')" data-filter="symptom-comorb" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 transition">
+            Symptom &amp; Comorbidity Analysis
+          </button>
+          <button onclick="filterQueries('advanced')" data-filter="advanced" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 transition">
+            Advanced Window &amp; Subqueries
+          </button>
+        </div>
+      </div>
+
+      <!-- Queries Container -->
+      <div id="queries-container" class="grid grid-cols-1 gap-5">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </section>
+
+    <!-- 4. Dataset Schema & Data Hygiene Audit Table -->
+    <section id="schema-audit" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-brand-600">Relational Architecture &amp; Quality Audit</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Dataset Schema (<code class="text-xl font-mono text-brand-700">ocd_patients</code>)</h2>
+          <p class="text-sm text-slate-600 mt-1">All 17 clinical columns, SQL data types, descriptions, and NULL completeness audit findings.</p>
+        </div>
+        <!-- Search Input -->
+        <div class="relative w-full md:w-72">
+          <input type="text" id="schema-search" onkeyup="filterSchema()" placeholder="Search column or type..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+        </div>
+      </div>
+
+      <!-- Hygiene Callout Strip -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/80">
+          <span class="text-xs font-bold uppercase text-emerald-700 block mb-1">Core Clinical Fields</span>
+          <span class="text-sm font-semibold text-slate-900">0 Missing Values (100% Complete)</span>
+          <p class="text-xs text-slate-600 mt-0.5">Age, gender, diagnosis dates, and Y-BOCS scores are fully populated across all 1,500 rows.</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/80">
+          <span class="text-xs font-bold uppercase text-amber-700 block mb-1">previous_diagnoses Audit</span>
+          <span class="text-sm font-semibold text-slate-900">248 NULL Rows (16.5%)</span>
+          <p class="text-xs text-slate-600 mt-0.5">Indicates patients with no prior recorded psychiatric diagnosis before OCD intake.</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-sky-50/70 border border-sky-200/80">
+          <span class="text-xs font-bold uppercase text-sky-700 block mb-1">medications Audit</span>
+          <span class="text-sm font-semibold text-slate-900">386 NULL Rows (25.7%)</span>
+          <p class="text-xs text-slate-600 mt-0.5">Filtered with <code class="font-mono">IS NOT NULL</code> in Query 10 to accurately evaluate active pharmacotherapy (n = 1,114).</p>
+        </div>
+      </div>
+
+      <!-- Responsive Schema Table -->
+      <div class="overflow-x-auto rounded-2xl border border-slate-200">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="bg-slate-100 text-slate-700 text-xs uppercase tracking-wider border-b border-slate-200">
+              <th class="py-3.5 px-4 font-bold">#</th>
+              <th class="py-3.5 px-4 font-bold">Column Name</th>
+              <th class="py-3.5 px-4 font-bold">SQL Data Type</th>
+              <th class="py-3.5 px-4 font-bold">Clinical Description</th>
+              <th class="py-3.5 px-4 font-bold">Data Hygiene / Audit Note</th>
+            </tr>
+          </thead>
+          <tbody id="schema-tbody" class="divide-y divide-slate-100">
+            <!-- Populated via JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. Project Conclusion & Key Takeaways Section -->
+    <section id="conclusion" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-brand-600">Synthesis &amp; Portfolio Impact</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Project Conclusion &amp; Key Takeaways</h2>
+        <p class="text-sm text-slate-600 mt-1 max-w-3xl">
+          This SQL script (<code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">OCD Patient Clinical Analytics Portfolio Project.sql</code>) establishes an end-to-end relational analytical workflow in MySQL (<code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">ocd_db.ocd_patients</code>) across 1,500 patient records:
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Pillar 1 -->
+        <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200/80">
+          <div class="flex items-center gap-3 mb-2.5">
+            <span class="w-8 h-8 rounded-xl bg-brand-600 text-white font-bold text-sm flex items-center justify-center">1</span>
+            <h3 class="font-bold text-slate-900 text-base">Data Readiness &amp; Hygiene</h3>
+          </div>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Verifies overall cohort size (<code class="font-mono text-xs bg-white px-1 py-0.5 rounded border border-slate-200">COUNT(*) = 1,500</code>) and audits <code class="font-mono text-xs bg-white px-1 py-0.5 rounded border border-slate-200">NULL</code> records in <code class="font-mono text-xs">previous_diagnoses</code> (248) and <code class="font-mono text-xs">medications</code> (386) prior to downstream reporting to prevent skewed treatment percentages.
+          </p>
+        </div>
+
+        <!-- Pillar 2 -->
+        <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200/80">
+          <div class="flex items-center gap-3 mb-2.5">
+            <span class="w-8 h-8 rounded-xl bg-brand-600 text-white font-bold text-sm flex items-center justify-center">2</span>
+            <h3 class="font-bold text-slate-900 text-base">Demographic &amp; Clinical Profiling</h3>
+          </div>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Segments patients by gender (753 Male, avg age 46.63; 747 Female, avg age 46.93), ethnicity (Hispanic highest mean Y-BOCS at 40.82), marital status (Divorced longest avg symptom duration at 126.1 months), and family history of OCD (760 Yes vs. 740 No).
+          </p>
+        </div>
+
+        <!-- Pillar 3 -->
+        <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200/80">
+          <div class="flex items-center gap-3 mb-2.5">
+            <span class="w-8 h-8 rounded-xl bg-brand-600 text-white font-bold text-sm flex items-center justify-center">3</span>
+            <h3 class="font-bold text-slate-900 text-base">Symptom, Comorbidity &amp; Treatment Patterns</h3>
+          </div>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Ranks primary obsession (Harm-related: 333) and compulsion (Washing: 321) categories, computes mean Y-BOCS scores (20.05 obsessions / 19.63 compulsions), identifies 372 dual-comorbid patients (depression + anxiety), and summarizes active prescriptions (Benzodiazepine: 386, SNRI: 376, SSRI: 352).
+          </p>
+        </div>
+
+        <!-- Pillar 4 -->
+        <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200/80">
+          <div class="flex items-center gap-3 mb-2.5">
+            <span class="w-8 h-8 rounded-xl bg-brand-600 text-white font-bold text-sm flex items-center justify-center">4</span>
+            <h3 class="font-bold text-slate-900 text-base">Advanced Analytical Benchmarking</h3>
+          </div>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Applies <code class="font-mono text-xs bg-white px-1 py-0.5 rounded border border-slate-200">DENSE_RANK()</code> for severity ranking, isolates 752 patients exceeding the cohort mean Y-BOCS (39.68) via a scalar subquery, tracks cumulative diagnosis growth (2013–2022) via a CTE window frame, and stratifies 1,044 Severe patients using <code class="font-mono text-xs bg-white px-1 py-0.5 rounded border border-slate-200">CASE WHEN</code>.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-slate-900 text-slate-400 py-8 mt-12 border-t border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+      <div>
+        <span class="font-bold text-white">OCD Patient Clinical Analytics Portfolio Project</span> &bull; MySQL 8.0 &amp; Healthcare Data Analytics
+      </div>
+      <div class="flex items-center gap-4">
+        <button onclick="copyFullSqlScript()" class="hover:text-white transition">Copy Full .SQL Script</button>
+        <span>&bull;</span>
+        <button onclick="toggleReadmeModal()" class="hover:text-white transition">GitHub README.md</button>
+        <span>&bull;</span>
+        <a href="#overview" class="hover:text-white transition">Back to Top &uarr;</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Interactive Application Script -->
+  <script>
+    // ==========================================
+    // 1. VERIFIED SQL QUERIES & RESULTS DATASET
+    // ==========================================
+    const sqlQueriesData = [
+      {
+        id: 'DDL',
+        badge: 'Schema & NULL Audit',
+        category: 'hygiene-demo',
+        question: 'Database Creation, Table Schema (DDL) & Missing Data Audit',
+        sql: `CREATE DATABASE IF NOT EXISTS ocd_db;\nUSE ocd_db;\n\nCREATE TABLE ocd_patients (\n  patient_id INT PRIMARY KEY,\n  age INT, gender VARCHAR(10),\n  ethnicity VARCHAR(50),\n  marital_status VARCHAR(30),\n  education_level VARCHAR(30),\n  ocd_diagnosis_date DATE,\n  duration_of_symptoms_months INT,\n  previous_diagnoses VARCHAR(50),\n  family_history_of_ocd VARCHAR(10),\n  obsession_type VARCHAR(50),\n  compulsion_type VARCHAR(50),\n  ybocs_score_obsessions INT,\n  ybocs_score_compulsions INT,\n  depression_diagnosis VARCHAR(10),\n  anxiety_diagnosis VARCHAR(10),\n  medications VARCHAR(50)\n);\n\n-- Audit NULL counts in clinical history & medications\nSELECT \n  SUM(CASE WHEN previous_diagnoses IS NULL THEN 1 ELSE 0 END) AS missing_prev_diag,\n  SUM(CASE WHEN medications IS NULL THEN 1 ELSE 0 END) AS missing_meds\nFROM ocd_patients;`,
+        resultHeaders: ['missing_prev_diag', 'missing_meds'],
+        resultRows: [['248 (16.5%)', '386 (25.7%)']],
+        insight: 'All core demographic and Y-BOCS scoring columns have 0 NULLs; NULLs are isolated to optional prior diagnoses and unmedicated baseline patients.'
+      },
+      {
+        id: 'Q1',
+        badge: 'Query 01',
+        category: 'hygiene-demo',
+        question: 'Count total patients in the clinical study.',
+        sql: `SELECT COUNT(*) AS total_patients\nFROM ocd_patients;`,
+        resultHeaders: ['total_patients'],
+        resultRows: [['1,500']],
+        insight: 'Confirms complete ingestion of all 1,500 clinical patient records from ocd_patient.csv.'
+      },
+      {
+        id: 'Q2',
+        badge: 'Query 02',
+        category: 'hygiene-demo',
+        question: 'Find the gender breakdown of OCD patients.',
+        sql: `SELECT gender,\n       COUNT(*) AS patient_count\nFROM ocd_patients\nGROUP BY gender;`,
+        resultHeaders: ['gender', 'patient_count', 'share'],
+        resultRows: [
+          ['Male', '753', '50.2%'],
+          ['Female', '747', '49.8%']
+        ],
+        insight: 'Balanced gender representation across the clinical study cohort.'
+      },
+      {
+        id: 'Q3',
+        badge: 'Query 03',
+        category: 'hygiene-demo',
+        question: 'Calculate average age of patients across genders.',
+        sql: `SELECT gender,\n       ROUND(AVG(age), 2) AS Avg_age\nFROM ocd_patients\nGROUP BY gender;`,
+        resultHeaders: ['gender', 'Avg_age'],
+        resultRows: [
+          ['Female', '46.93'],
+          ['Male', '46.63']
+        ],
+        insight: 'Mean patient age is nearly identical across genders (~46.78 years overall, ranging from 18 to 75).'
+      },
+      {
+        id: 'Q4',
+        badge: 'Query 04',
+        category: 'symptom-comorb',
+        question: 'Find the most common obsession type.',
+        sql: `SELECT obsession_type,\n       COUNT(*) AS total_cases\nFROM ocd_patients\nGROUP BY obsession_type\nORDER BY total_cases DESC;`,
+        resultHeaders: ['obsession_type', 'total_cases', 'percentage'],
+        resultRows: [
+          ['Harm-related', '333', '22.2%'],
+          ['Contamination', '306', '20.4%'],
+          ['Religious', '303', '20.2%'],
+          ['Symmetry', '280', '18.7%'],
+          ['Hoarding', '278', '18.5%']
+        ],
+        insight: 'Harm-related obsessions are the single most prevalent primary obsession subtype (333 cases).'
+      },
+      {
+        id: 'Q5',
+        badge: 'Query 05',
+        category: 'symptom-comorb',
+        question: 'Find the most common compulsion type.',
+        sql: `SELECT compulsion_type,\n       COUNT(*) AS total_cases\nFROM ocd_patients\nGROUP BY compulsion_type\nORDER BY total_cases DESC;`,
+        resultHeaders: ['compulsion_type', 'total_cases', 'percentage'],
+        resultRows: [
+          ['Washing', '321', '21.4%'],
+          ['Counting', '316', '21.1%'],
+          ['Checking', '292', '19.5%'],
+          ['Praying', '286', '19.1%'],
+          ['Ordering', '285', '19.0%']
+        ],
+        insight: 'Washing (321 cases) and Counting (316 cases) represent the top two compulsive behavioral patterns.'
+      },
+      {
+        id: 'Q6',
+        badge: 'Query 06',
+        category: 'symptom-comorb',
+        question: 'Calculate average Y-BOCS Obsession and Compulsion scores.',
+        sql: `SELECT ROUND(AVG(ybocs_score_obsessions), 2) AS avg_obsessions_score,\n       ROUND(AVG(ybocs_score_compulsions), 2) AS avg_compulsions_score\nFROM ocd_patients;`,
+        resultHeaders: ['avg_obsessions_score', 'avg_compulsions_score', 'combined_mean'],
+        resultRows: [['20.05', '19.63', '39.68']],
+        insight: 'Obsession and compulsion severity sub-scores contribute almost equally to the 39.68 cohort mean total Y-BOCS score.'
+      },
+      {
+        id: 'Q7',
+        badge: 'Query 07',
+        category: 'symptom-comorb',
+        question: 'Count patients with comorbid depression and anxiety.',
+        sql: `SELECT COUNT(*) AS dual_comorbid_count\nFROM ocd_patients\nWHERE depression_diagnosis = 'yes'\n  AND anxiety_diagnosis = 'yes';`,
+        resultHeaders: ['dual_comorbid_count', 'cohort_share'],
+        resultRows: [['372', '24.8%']],
+        insight: 'Nearly one in four OCD patients (372 individuals) concurrently carry both clinical depression and anxiety diagnoses.'
+      },
+      {
+        id: 'Q8',
+        badge: 'Query 08',
+        category: 'hygiene-demo',
+        question: 'Find average Y-BOCS total score by ethnicity.',
+        sql: `SELECT ethnicity,\n       ROUND(AVG(ybocs_score_obsessions + ybocs_score_compulsions), 2) AS avg_total_ybocs\nFROM ocd_patients\nGROUP BY ethnicity\nORDER BY avg_total_ybocs DESC;`,
+        resultHeaders: ['ethnicity', 'avg_total_ybocs'],
+        resultRows: [
+          ['Hispanic', '40.82'],
+          ['Asian', '39.66'],
+          ['Caucasian', '39.32'],
+          ['African', '38.75']
+        ],
+        insight: 'Hispanic patients exhibit the highest average combined Y-BOCS severity score (40.82), 2.07 points above African patients (38.75).'
+      },
+      {
+        id: 'Q9',
+        badge: 'Query 09',
+        category: 'symptom-comorb',
+        question: 'Compare patients with family history of OCD vs. without.',
+        sql: `SELECT family_history_of_ocd,\n       COUNT(*) AS patient_count,\n       ROUND(AVG(ybocs_score_obsessions + ybocs_score_compulsions), 2) AS avg_ybocs\nFROM ocd_patients\nGROUP BY family_history_of_ocd;`,
+        resultHeaders: ['family_history_of_ocd', 'patient_count', 'avg_ybocs'],
+        resultRows: [
+          ['Yes', '760', '39.27'],
+          ['No', '740', '40.09']
+        ],
+        insight: 'Hereditary family history is present in 50.7% of patients (760), while non-hereditary cases show slightly higher mean Y-BOCS (40.09).'
+      },
+      {
+        id: 'Q10',
+        badge: 'Query 10',
+        category: 'symptom-comorb',
+        question: 'Find top prescribed medications across the patient cohort.',
+        sql: `SELECT medications,\n       COUNT(*) AS patient_count\nFROM ocd_patients\nWHERE medications IS NOT NULL\nGROUP BY medications\nORDER BY patient_count DESC;`,
+        resultHeaders: ['medications', 'patient_count', 'share_of_medicated'],
+        resultRows: [
+          ['Benzodiazepine', '386', '34.6%'],
+          ['SNRI', '376', '33.8%'],
+          ['SSRI', '352', '31.6%']
+        ],
+        insight: 'Among the 1,114 medicated patients, prescriptions are evenly distributed across Benzodiazepines, SNRIs, and SSRIs.'
+      },
+      {
+        id: 'Q11',
+        badge: 'Query 11',
+        category: 'hygiene-demo',
+        question: 'Calculate average duration of symptoms (months) by marital status.',
+        sql: `SELECT marital_status,\n       ROUND(AVG(duration_of_symptoms_months), 1) AS avg_duration_months\nFROM ocd_patients\nGROUP BY marital_status;`,
+        resultHeaders: ['marital_status', 'avg_duration_months'],
+        resultRows: [
+          ['Divorced', '126.1'],
+          ['Single', '122.6'],
+          ['Married', '116.7']
+        ],
+        insight: 'Divorced patients experience the longest average pre-diagnosis symptom duration (126.1 months / ~10.5 years).'
+      },
+      {
+        id: 'Q12',
+        badge: 'Query 12',
+        category: 'advanced',
+        question: 'Rank patients by total Y-BOCS score using DENSE_RANK().',
+        sql: `SELECT patient_id, age, gender,\n       (ybocs_score_obsessions + ybocs_score_compulsions) AS total_ybocs,\n       DENSE_RANK() OVER (\n         ORDER BY (ybocs_score_obsessions + ybocs_score_compulsions) DESC\n       ) AS severity_rank\nFROM ocd_patients;`,
+        resultHeaders: ['patient_id', 'age', 'gender', 'total_ybocs', 'severity_rank'],
+        resultRows: [
+          ['1344', '41', 'Female', '79', '1'],
+          ['1193', '62', 'Male', '78', '2'],
+          ['1035', '34', 'Female', '77', '3']
+        ],
+        insight: 'DENSE_RANK() assigns gap-free clinical severity ranks across all 1,500 patients, peaking at a combined Y-BOCS score of 79/80.'
+      },
+      {
+        id: 'Q13',
+        badge: 'Query 13',
+        category: 'advanced',
+        question: 'Find patients whose Y-BOCS total score exceeds the cohort average.',
+        sql: `SELECT patient_id, age, gender,\n       (ybocs_score_obsessions + ybocs_score_compulsions) AS total_score\nFROM ocd_patients\nWHERE (ybocs_score_obsessions + ybocs_score_compulsions) > (\n  SELECT AVG(ybocs_score_obsessions + ybocs_score_compulsions)\n  FROM ocd_patients\n);`,
+        resultHeaders: ['metric', 'value', 'cohort_benchmark'],
+        resultRows: [['Patients Above Mean', '752 Patients (50.1%)', '> 39.68 Total Y-BOCS']],
+        insight: 'Scalar subquery dynamically benchmarks every patient against the 39.68 cohort average, isolating 752 higher-severity cases.'
+      },
+      {
+        id: 'Q14',
+        badge: 'Query 14',
+        category: 'advanced',
+        question: 'Calculate cumulative patient counts by OCD diagnosis year.',
+        sql: `WITH yearly_diag AS (\n  SELECT YEAR(ocd_diagnosis_date) AS diag_year,\n         COUNT(*) AS new_patients\n  FROM ocd_patients\n  GROUP BY YEAR(ocd_diagnosis_date)\n)\nSELECT diag_year, new_patients,\n       SUM(new_patients) OVER (\n         ORDER BY diag_year ASC\n         ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\n       ) AS cumulative_patients\nFROM yearly_diag;`,
+        resultHeaders: ['diag_year', 'new_patients', 'cumulative_patients'],
+        resultRows: [
+          ['2013', '18', '18'],
+          ['2014', '157', '175'],
+          ['2015', '170', '345'],
+          ['2016', '163', '508'],
+          ['2017', '163', '671'],
+          ['2018', '204 (Peak)', '875'],
+          ['2019', '167', '1,042'],
+          ['2020', '169', '1,211'],
+          ['2021', '150', '1,361'],
+          ['2022', '139', '1,500']
+        ],
+        insight: 'Combines a CTE with an explicit window frame to track longitudinal registry growth from 18 patients in 2013 to 1,500 by 2022.'
+      },
+      {
+        id: 'Q15',
+        badge: 'Query 15',
+        category: 'advanced',
+        question: "Categorize patient severity ('Severe' if total Y-BOCS > 30, 'Moderate' >= 20, else 'Mild').",
+        sql: `SELECT patient_id,\n       (ybocs_score_obsessions + ybocs_score_compulsions) AS total_ybocs,\n       CASE\n         WHEN (ybocs_score_obsessions + ybocs_score_compulsions) > 30 THEN 'Severe'\n         WHEN (ybocs_score_obsessions + ybocs_score_compulsions) >= 20 THEN 'Moderate'\n         ELSE 'Mild'\n       END AS clinical_severity\nFROM ocd_patients;`,
+        resultHeaders: ['clinical_severity', 'patient_count', 'percentage'],
+        resultRows: [
+          ['Severe (> 30)', '1,044', '69.6%'],
+          ['Moderate (20–30)', '264', '17.6%'],
+          ['Mild (< 20)', '192', '12.8%']
+        ],
+        insight: 'Nearly 70% of the cohort falls into the Severe clinical tier (>30 combined Y-BOCS), underscoring high clinical acuity.'
+      }
+    ];
+
+    // ==========================================
+    // 2. 17-COLUMN DATASET SCHEMA DEFINITION
+    // ==========================================
+    const schemaColumns = [
+      { idx: 1, name: 'patient_id', type: 'INT PRIMARY KEY', desc: 'Unique identifier for each clinical patient record', note: '0 NULLs (100% unique)' },
+      { idx: 2, name: 'age', type: 'INT', desc: 'Patient age in years at clinical intake (Range: 18–75)', note: '0 NULLs (Mean: 46.78)' },
+      { idx: 3, name: 'gender', type: 'VARCHAR(10)', desc: 'Biological gender (Male, Female)', note: '0 NULLs (753 M / 747 F)' },
+      { idx: 4, name: 'ethnicity', type: 'VARCHAR(50)', desc: 'Patient ethnic background (Caucasian, Hispanic, Asian, African)', note: '0 NULLs' },
+      { idx: 5, name: 'marital_status', type: 'VARCHAR(30)', desc: 'Relationship status (Single, Married, Divorced)', note: '0 NULLs' },
+      { idx: 6, name: 'education_level', type: 'VARCHAR(30)', desc: 'Highest educational attainment (College Degree, High School, etc.)', note: '0 NULLs' },
+      { idx: 7, name: 'ocd_diagnosis_date', type: 'DATE', desc: 'Formal clinical OCD diagnosis date (2013–2022)', note: '0 NULLs' },
+      { idx: 8, name: 'duration_of_symptoms_months', type: 'INT', desc: 'Length of time symptoms were experienced prior to diagnosis (months)', note: '0 NULLs' },
+      { idx: 9, name: 'previous_diagnoses', type: 'VARCHAR(50)', desc: 'Prior psychological conditions (e.g., MDD, GAD, PTSD, Panic Disorder)', note: '248 NULLs (No prior diag)' },
+      { idx: 10, name: 'family_history_of_ocd', type: 'VARCHAR(10)', desc: 'Hereditary family history of OCD (Yes, No)', note: '0 NULLs (760 Yes / 740 No)' },
+      { idx: 11, name: 'obsession_type', type: 'VARCHAR(50)', desc: 'Primary obsession category (Harm-related, Contamination, Religious, Symmetry, Hoarding)', note: '0 NULLs' },
+      { idx: 12, name: 'compulsion_type', type: 'VARCHAR(50)', desc: 'Primary compulsion behavior (Washing, Counting, Checking, Praying, Ordering)', note: '0 NULLs' },
+      { idx: 13, name: 'ybocs_score_obsessions', type: 'INT', desc: 'Yale-Brown Obsessive Compulsive Scale sub-score for obsessions (0–40)', note: '0 NULLs (Mean: 20.05)' },
+      { idx: 14, name: 'ybocs_score_compulsions', type: 'INT', desc: 'Yale-Brown Obsessive Compulsive Scale sub-score for compulsions (0–40)', note: '0 NULLs (Mean: 19.63)' },
+      { idx: 15, name: 'depression_diagnosis', type: 'VARCHAR(10)', desc: 'Comorbid clinical depression diagnosis flag (Yes, No)', note: '0 NULLs' },
+      { idx: 16, name: 'anxiety_diagnosis', type: 'VARCHAR(10)', desc: 'Comorbid clinical anxiety diagnosis flag (Yes, No)', note: '0 NULLs' },
+      { idx: 17, name: 'medications', type: 'VARCHAR(50)', desc: 'Prescribed pharmacotherapy class (Benzodiazepine, SNRI, SSRI)', note: '386 NULLs (Unmedicated)' }
+    ];
+
+    // ==========================================
+    // 3. SYNTAX HIGHLIGHTER & CLIPBOARD HELPERS
+    // ==========================================
+    function highlightSQL(code) {
+      let escaped = code
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+      // Highlight comments
+      escaped = escaped.replace(/(--.*)/g, '<span class="sql-comment">$1</span>');
+      // Highlight strings
+      escaped = escaped.replace(/('[^']*')/g, '<span class="sql-string">$1</span>');
+      // Highlight SQL keywords
+      const keywords = /\b(CREATE|DATABASE|IF|NOT|EXISTS|USE|TABLE|INT|PRIMARY|KEY|VARCHAR|DATE|SELECT|AS|FROM|WHERE|AND|OR|GROUP|BY|ORDER|DESC|ASC|CASE|WHEN|THEN|ELSE|END|IS|NULL|OVER|WITH|ROWS|BETWEEN|UNBOUNDED|PRECEDING|CURRENT|ROW)\b/gi;
+      escaped = escaped.replace(keywords, '<span class="sql-keyword">$1</span>');
+      // Highlight functions
+      const funcs = /\b(COUNT|SUM|AVG|ROUND|DENSE_RANK|YEAR)\b/gi;
+      escaped = escaped.replace(funcs, '<span class="sql-func">$1</span>');
+      return escaped;
+    }
+
+    function copyTextToClipboard(text, message = 'Copied to clipboard!') {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(message);
+      } catch (err) {
+        showToast('Unable to copy text.');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-message');
+      toastMsg.textContent = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+      setTimeout(() => {
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2600);
+    }
+
+    function copySingleQuery(index) {
+      const item = sqlQueriesData[index];
+      copyTextToClipboard(item.sql, `${item.badge} SQL copied to clipboard!`);
+    }
+
+    function copyFullSqlScript() {
+      const fullSql = sqlQueriesData.map(q => `-- ${q.badge}: ${q.question}\n${q.sql}`).join('\n\n');
+      copyTextToClipboard(fullSql, 'Complete SQL script (DDL + 15 Queries) copied!');
+    }
+
+    function copyReadme() {
+      const readmeText = document.getElementById('readme-content').innerText;
+      copyTextToClipboard(readmeText, 'GitHub README.md Markdown copied!');
+    }
+
+    // ==========================================
+    // 4. RENDER QUERIES & SCHEMA TABLE
+    // ==========================================
+    function renderQueries(filter = 'all') {
+      const container = document.getElementById('queries-container');
+      const filtered = filter === 'all'
+        ? sqlQueriesData
+        : sqlQueriesData.filter(q => q.category === filter);
+
+      container.innerHTML = filtered.map((q) => {
+        const originalIdx = sqlQueriesData.indexOf(q);
+        const headersHtml = q.resultHeaders.map(h => `<th class="py-2 px-3 text-left font-bold text-slate-700 bg-slate-100 border-b border-slate-200">${h}</th>`).join('');
+        const rowsHtml = q.resultRows.map(row => `
+          <tr class="border-b border-slate-100 last:border-none hover:bg-slate-50/80">
+            ${row.map((cell, cIdx) => `<td class="py-2 px-3 ${cIdx === 0 ? 'font-semibold text-slate-900' : 'font-mono text-xs text-slate-700'}">${cell}</td>`).join('')}
+          </tr>
+        `).join('');
+
+        return `
+          <article class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden transition hover:border-brand-300">
+            <div class="px-5 py-4 bg-slate-50/70 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-start sm:items-center gap-3">
+                <span class="px-2.5 py-1 rounded-lg bg-brand-600 text-white text-xs font-bold shrink-0">${q.badge}</span>
+                <h3 class="font-bold text-slate-900 text-sm sm:text-base">${q.question}</h3>
+              </div>
+              <button onclick="copySingleQuery(${originalIdx})" class="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-brand-50 text-slate-700 hover:text-brand-700 border border-slate-200 hover:border-brand-300 text-xs font-semibold transition shrink-0">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                Copy SQL
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12">
+              <!-- SQL Code Block -->
+              <div class="lg:col-span-7 bg-slate-900 p-4 sm:p-5 overflow-x-auto flex items-center">
+                <pre class="font-mono text-xs sm:text-[13px] text-slate-100 leading-relaxed"><code>${highlightSQL(q.sql)}</code></pre>
+              </div>
+
+              <!-- Verified Query Result Table & Clinical Takeaway -->
+              <div class="lg:col-span-5 p-4 sm:p-5 bg-white flex flex-col justify-between border-t lg:border-t-0 lg:border-l border-slate-200">
+                <div>
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Verified MySQL Output</span>
+                    <span class="text-[11px] font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">1,500-row cohort</span>
+                  </div>
+                  <div class="overflow-x-auto rounded-xl border border-slate-200 mb-3">
+                    <table class="w-full text-xs">
+                      <thead><tr>${headersHtml}</tr></thead>
+                      <tbody>${rowsHtml}</tbody>
+                    </table>
+                  </div>
+                </div>
+                <p class="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-100 leading-relaxed">
+                  <strong class="text-slate-800">Clinical Finding:</strong> ${q.insight}
+                </p>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function filterQueries(category) {
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        if (btn.dataset.filter === category) {
+          btn.classList.remove('bg-white', 'text-slate-600', 'border', 'border-slate-200', 'hover:bg-slate-100');
+          btn.classList.add('bg-brand-600', 'text-white', 'shadow-sm');
+        } else {
+          btn.classList.remove('bg-brand-600', 'text-white', 'shadow-sm');
+          btn.classList.add('bg-white', 'text-slate-600', 'border', 'border-slate-200', 'hover:bg-slate-100');
+        }
+      });
+      renderQueries(category);
+    }
+
+    function renderSchema(searchTerm = '') {
+      const tbody = document.getElementById('schema-tbody');
+      const term = searchTerm.toLowerCase().trim();
+      const filtered = schemaColumns.filter(col =>
+        col.name.toLowerCase().includes(term) ||
+        col.type.toLowerCase().includes(term) ||
+        col.desc.toLowerCase().includes(term) ||
+        col.note.toLowerCase().includes(term)
+      );
+
+      tbody.innerHTML = filtered.map(col => {
+        const isNullNote = col.note.includes('248') || col.note.includes('386');
+        return `
+          <tr class="hover:bg-slate-50/90 transition">
+            <td class="py-3 px-4 text-xs font-mono text-slate-400">${col.idx}</td>
+            <td class="py-3 px-4 font-mono text-xs font-semibold text-slate-900">${col.name}</td>
+            <td class="py-3 px-4 font-mono text-xs text-brand-700">${col.type}</td>
+            <td class="py-3 px-4 text-xs sm:text-sm text-slate-600">${col.desc}</td>
+            <td class="py-3 px-4 text-xs">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-medium ${isNullNote ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'}">
+                ${col.note}
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function filterSchema() {
+      const val = document.getElementById('schema-search').value;
+      renderSchema(val);
+    }
+
+    // ==========================================
+    // 5. UI MODALS & MOBILE MENU
+    // ==========================================
+    function toggleReadmeModal() {
+      const modal = document.getElementById('readme-modal');
+      modal.classList.toggle('hidden');
+    }
+
+    function toggleMobileMenu() {
+      const menu = document.getElementById('mobile-menu');
+      menu.classList.toggle('hidden');
+    }
+
+    // ==========================================
+    // 6. CHART.JS INTERACTIVE VISUALIZATIONS
+    // ==========================================
+    let symptomChartInstance = null;
+
+    const symptomDatasets = {
+      obsessions: {
+        title: 'Primary Obsession Types Breakdown',
+        subtitle: 'Query 4: Case counts across 5 clinical obsession categories (n = 1,500)',
+        labels: ['Harm-related', 'Contamination', 'Religious', 'Symmetry', 'Hoarding'],
+        data: [333, 306, 303, 280, 278],
+        colors: ['#0284c7', '#0ea5e9', '#38bdf8', '#7dd3fc', '#bae6fd']
+      },
+      compulsions: {
+        title: 'Primary Compulsion Types Breakdown',
+        subtitle: 'Query 5: Case counts across 5 clinical compulsion behaviors (n = 1,500)',
+        labels: ['Washing', 'Counting', 'Checking', 'Praying', 'Ordering'],
+        data: [321, 316, 292, 286, 285],
+        colors: ['#0f172a', '#1e293b', '#334155', '#475569', '#64748b']
+      }
+    };
+
+    function switchSymptomChart(type) {
+      const ds = symptomDatasets[type];
+      document.getElementById('chart1-title').textContent = ds.title;
+      document.getElementById('chart1-subtitle').textContent = ds.subtitle;
+
+      const btnObs = document.getElementById('btn-obsessions');
+      const btnComp = document.getElementById('btn-compulsions');
+
+      if (type === 'obsessions') {
+        btnObs.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-brand-600 shadow-sm transition';
+        btnComp.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      } else {
+        btnComp.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-brand-600 shadow-sm transition';
+        btnObs.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      }
+
+      if (symptomChartInstance) {
+        symptomChartInstance.data.labels = ds.labels;
+        symptomChartInstance.data.datasets[0].data = ds.data;
+        symptomChartInstance.data.datasets[0].backgroundColor = ds.colors;
+        symptomChartInstance.update();
+      }
+    }
+
+    function initCharts() {
+      Chart.defaults.font.family = "'Inter', sans-serif";
+      Chart.defaults.color = '#475569';
+
+      // Chart 1: Obsessions / Compulsions Bar Chart
+      const ctx1 = document.getElementById('symptomChart').getContext('2d');
+      symptomChartInstance = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels: symptomDatasets.obsessions.labels,
+          datasets: [{
+            label: 'Patient Cases',
+            data: symptomDatasets.obsessions.data,
+            backgroundColor: symptomDatasets.obsessions.colors,
+            borderRadius: 8,
+            maxBarThickness: 48
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              padding: 10,
+              cornerRadius: 8,
+              callbacks: {
+                label: (ctx) => ` ${ctx.parsed.y} Patients (${((ctx.parsed.y / 1500) * 100).toFixed(1)}%)`
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 380,
+              grid: { color: '#f1f5f9' },
+              border: { display: false }
+            },
+            x: {
+              grid: { display: false },
+              border: { display: false }
+            }
+          }
+        }
+      });
+
+      // Chart 2: Clinical Severity Tiers Doughnut Chart
+      const ctx2 = document.getElementById('severityChart').getContext('2d');
+      new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+          labels: ['Severe (>30)', 'Moderate (20–30)', 'Mild (<20)'],
+          datasets: [{
+            data: [1044, 264, 192],
+            backgroundColor: ['#e11d48', '#f59e0b', '#10b981'],
+            borderWidth: 2,
+            borderColor: '#ffffff',
+            hoverOffset: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '66%',
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { boxWidth: 12, padding: 14, font: { size: 11, weight: '600' } }
+            },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              padding: 10,
+              cornerRadius: 8,
+              callbacks: {
+                label: (ctx) => ` ${ctx.label}: ${ctx.parsed} Patients (${((ctx.parsed / 1500) * 100).toFixed(1)}%)`
+              }
+            }
+          }
+        }
+      });
+
+      // Chart 3: Cumulative Patient Diagnosis Growth Combo Chart (2013-2022)
+      const ctx3 = document.getElementById('growthChart').getContext('2d');
+      new Chart(ctx3, {
+        type: 'bar',
+        data: {
+          labels: ['2013', '2014', '2015', '2016', '2017', '2018', '2019', '2020', '2021', '2022'],
+          datasets: [
+            {
+              type: 'line',
+              label: 'Cumulative Patients',
+              data: [18, 175, 345, 508, 671, 875, 1042, 1211, 1361, 1500],
+              borderColor: '#0284c7',
+              backgroundColor: '#0284c7',
+              borderWidth: 3,
+              pointRadius: 4,
+              pointBackgroundColor: '#ffffff',
+              pointBorderWidth: 2,
+              tension: 0.3,
+              yAxisID: 'y1'
+            },
+            {
+              type: 'bar',
+              label: 'New Diagnoses / Year',
+              data: [18, 157, 170, 163, 163, 204, 167, 169, 150, 139],
+              backgroundColor: '#bae6fd',
+              hoverBackgroundColor: '#7dd3fc',
+              borderRadius: 6,
+              yAxisID: 'y'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              position: 'top',
+              align: 'end',
+              labels: { boxWidth: 12, font: { size: 11, weight: '600' } }
+            },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              padding: 10,
+              cornerRadius: 8
+            }
+          },
+          scales: {
+            y: {
+              type: 'linear',
+              position: 'left',
+              beginAtZero: true,
+              max: 250,
+              title: { display: true, text: 'Annual Diagnoses', font: { size: 11 } },
+              grid: { color: '#f1f5f9' },
+              border: { display: false }
+            },
+            y1: {
+              type: 'linear',
+              position: 'right',
+              beginAtZero: true,
+              max: 1600,
+              title: { display: true, text: 'Cumulative Total', font: { size: 11 } },
+              grid: { drawOnChartArea: false },
+              border: { display: false }
+            },
+            x: {
+              grid: { display: false },
+              border: { display: false }
+            }
+          }
+        }
+      });
+
+      // Chart 4: Prescribed Medications Horizontal Bar Chart
+      const ctx4 = document.getElementById('medicationChart').getContext('2d');
+      new Chart(ctx4, {
+        type: 'bar',
+        data: {
+          labels: ['Benzodiazepine', 'SNRI', 'SSRI'],
+          datasets: [{
+            label: 'Patients Prescribed',
+            data: [386, 376, 352],
+            backgroundColor: ['#0284c7', '#0ea5e9', '#38bdf8'],
+            borderRadius: 8,
+            barThickness: 28
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              padding: 10,
+              cornerRadius: 8,
+              callbacks: {
+                label: (ctx) => ` ${ctx.parsed.x} Patients (${((ctx.parsed.x / 1114) * 100).toFixed(1)}% of medicated)`
+              }
+            }
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              max: 450,
+              grid: { color: '#f1f5f9' },
+              border: { display: false }
+            },
+            y: {
+              grid: { display: false },
+              border: { display: false },
+              ticks: { font: { weight: '600' } }
+            }
+          }
+        }
+      });
+    }
+
+    // Initialize on Window Load
+    window.addEventListener('DOMContentLoaded', () => {
+      renderQueries('all');
+      renderSchema();
+      initCharts();
+    });
+  </script>
+</body>
+</html>
